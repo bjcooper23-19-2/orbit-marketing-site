@@ -80,7 +80,7 @@ for (const page of pages) {
 }
 for (const slug of ['privacy', 'terms']) {
   const html = await readFile(path.join('dist', slug, 'index.html'), 'utf8');
-  if (!html.includes(`mailto:${config.contactEmail}`) || !html.includes(company.office.replace('&', '&amp;')) || !html.includes(`Last updated: ${config.publicationDate}`)) throw new Error(`${slug}: missing operator contact details or publication date`);
+  if (!html.includes(`mailto:${config.contactEmail}`) || !html.includes(company.office.replace('&', '&amp;')) || !html.includes(`Last updated: ${slug === "privacy" ? (config.privacyUpdatedDate || config.publicationDate) : config.publicationDate}`)) throw new Error(`${slug}: missing operator contact details or publication date`);
   checks++;
 }
 const sitemap = await readFile('dist/sitemap.xml', 'utf8');
