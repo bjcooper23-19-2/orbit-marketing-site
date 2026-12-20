@@ -5,6 +5,9 @@ import { company } from '../src/legal.mjs';
 const config = JSON.parse(await readFile('site.config.json', 'utf8'));
 const origin = config.canonicalOrigin.replace(/\/$/, '');
 let checks = 0;
+const preview = await readFile('dist/assets/images/social-share.png');
+if (preview.readUInt32BE(16) !== 1200 || preview.readUInt32BE(20) !== 630) throw new Error('Unexpected share image dimensions');
+checks++;
 const titles = new Set();
 const descriptions = new Set();
 const one = (html, pattern, label) => {
@@ -34,6 +37,10 @@ for (const page of pages) {
     if (one(html, pattern, `${page.slug || 'home'} ${label}`) !== expected) throw new Error(`${page.slug || 'home'}: ${label} differs from page metadata`);
     checks++;
   }
+  const alt = one(html, /<meta property="og:image:alt" content="([^"]+)"/g, 'Image description');
+  if (!html.includes(`<meta name="twitter:image:alt" content="${alt}">`) ||
+      !html.includes('<meta name="twitter:card" content="summary_large_image">')) throw new Error('Invalid share card');
+  checks++;
   const jsonLd = [...html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)];
   if (page.slug ? jsonLd.length !== 0 : jsonLd.length !== 1) throw new Error(`${page.slug || 'home'}: unexpected structured data`);
   if (!page.slug) {
@@ -46,7 +53,7 @@ for (const page of pages) {
       organisation.legalName !== company.name || organisation.url !== `${origin}/` ||
       organisation.email !== config.contactEmail || organisation.brand?.['@type'] !== 'Brand' ||
       organisation.brand.name !== 'Orbit' || website?.['@id'] !== `${origin}/#website` ||
-      website.name !== 'Orbit' || website.url !== `${origin}/` || website.inLanguage !== 'en-GB' ||
+      website.image !== `${origin}/assets/images/social-share.png` || website.description !== page.description || website.name !== 'Orbit' || website.url !== `${origin}/` || website.inLanguage !== 'en-GB' ||
       website.publisher?.['@id'] !== organisation['@id']) throw new Error('Home: invalid Organization or WebSite structured data');
     checks++;
   }
